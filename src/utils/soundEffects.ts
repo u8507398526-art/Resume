@@ -255,6 +255,30 @@ class SoundEngine {
     noise.stop(now + 0.24);
   }
 
+  /** Gentle soft tonal glide when switching between light and dark theme */
+  public playThemeSwitch(toDark: boolean) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(toDark ? 560 : 420, now);
+    osc.frequency.exponentialRampToValueAtTime(toDark ? 340 : 680, now + 0.16);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.024, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
   /** Gentle soft muted tone for an incorrect riddle choice */
   public playSoftNudge() {
     const ctx = this.getContext();

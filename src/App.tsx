@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ArrowDownRight,
   Mail,
@@ -28,6 +29,7 @@ import { IceScratchCard } from './components/IceScratchCard';
 import { PeekingAvatar } from './components/PeekingAvatar';
 import { StarCursor } from './components/StarCursor';
 import { ScrollReveal } from './components/ScrollReveal';
+import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { PageCurlTransition, type PageCurlState } from './components/PageCurlTransition';
 import { soundFX } from './utils/soundEffects';
 
@@ -62,9 +64,17 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('top');
   const [iceMelted, setIceMelted] = useState(false);
   const [pageCurl, setPageCurl] = useState<PageCurlState | null>(null);
+  const [themeWave, setThemeWave] = useState<{
+    key: number;
+    x: number;
+    y: number;
+    diameter: number;
+    toDark: boolean;
+  } | null>(null);
 
   const curlScrollTimerRef = useRef<number | undefined>(undefined);
   const curlClearTimerRef = useRef<number | undefined>(undefined);
+  const themeWaveTimerRef = useRef<number | undefined>(undefined);
 
   const data = RESUME_BY_LANG[lang];
 
@@ -76,6 +86,7 @@ export default function App() {
     return () => {
       window.clearTimeout(curlScrollTimerRef.current);
       window.clearTimeout(curlClearTimerRef.current);
+      window.clearTimeout(themeWaveTimerRef.current);
     };
   }, []);
 
@@ -178,6 +189,86 @@ export default function App() {
     navigateWithPageCurl('ice-card', data.nav.contacts);
   };
 
+  // Smooth circular shading-wave theme toggle expanding outward from the cursor
+  const handleToggleTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const nextDark = !isDark;
+    soundFX.playThemeSwitch(nextDark);
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX > 0 ? e.clientX : rect.left + rect.width / 2;
+    const y = e.clientY > 0 ? e.clientY : rect.top + rect.height / 2;
+
+    const maxRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      setIsDark(nextDark);
+      return;
+    }
+
+    // Launch soft radial shading wave expanding from the click origin
+    window.clearTimeout(themeWaveTimerRef.current);
+    setThemeWave({
+      key: Date.now(),
+      x,
+      y,
+      diameter: Math.ceil(maxRadius * 2.15),
+      toDark: nextDark,
+    });
+    themeWaveTimerRef.current = window.setTimeout(() => {
+      setThemeWave(null);
+    }, 700);
+
+    const applyThemeDom = () => {
+      const root = document.documentElement;
+      if (nextDark) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+      flushSync(() => {
+        setIsDark(nextDark);
+      });
+    };
+
+    const docWithTransition = document as Document & {
+      startViewTransition?: (callback: () => void) => {
+        ready: Promise<void>;
+      };
+    };
+
+    if (typeof docWithTransition.startViewTransition === 'function') {
+      const transition = docWithTransition.startViewTransition(applyThemeDom);
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${maxRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 640,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            },
+          );
+        })
+        .catch(() => {
+          // Graceful fallback if transition was skipped
+        });
+    } else {
+      // Smooth fallback on browsers without View Transitions API
+      window.setTimeout(() => {
+        setIsDark(nextDark);
+      }, 140);
+    }
+  };
+
   const navItems: { id: SectionId; label: string }[] = [
     { id: 'skills', label: data.nav.skills },
     { id: 'portfolio', label: data.nav.portfolio },
@@ -187,7 +278,7 @@ export default function App() {
   ];
 
   return (
-    <div className="relative min-h-screen bg-slate-50 dark:bg-[#070913] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="relative min-h-screen bg-slate-50 dark:bg-[#070913] text-slate-900 dark:text-slate-100 transition-colors duration-500">
       {/* Background Falling Snowflakes & Interactive Sparkle FX Canvases */}
       <SnowCanvas snowEnabled={snowEnabled} isDark={isDark} />
 
@@ -196,6 +287,28 @@ export default function App() {
 
       {/* Physical Page Curl Section Transition Overlay */}
       <PageCurlTransition curl={pageCurl} isDark={isDark} />
+
+      {/* Radial Shading Wave Expanding from Cursor on Theme Toggle */}
+      {themeWave && (
+        <div
+          key={themeWave.key}
+          aria-hidden="true"
+          className="no-print fixed inset-0 pointer-events-none z-[58] overflow-hidden"
+        >
+          <div
+            className="theme-shade-wave absolute rounded-full"
+            style={{
+              left: `${themeWave.x}px`,
+              top: `${themeWave.y}px`,
+              width: `${themeWave.diameter}px`,
+              height: `${themeWave.diameter}px`,
+              background: themeWave.toDark
+                ? 'radial-gradient(circle, transparent 42%, rgba(168, 85, 247, 0.24) 76%, rgba(7, 9, 19, 0.55) 100%)'
+                : 'radial-gradient(circle, transparent 42%, rgba(192, 132, 252, 0.22) 76%, rgba(248, 250, 252, 0.55) 100%)',
+            }}
+          />
+        </div>
+      )}
 
       {/* Subtle top ambient radial wash */}
       <div
@@ -253,6 +366,7 @@ export default function App() {
             </button>
           </div>
         </div>
+        <ScrollProgressBar recalcDep={`${activeFilter}-${lang}`} />
       </header>
 
       {/* Main Resume Content */}
@@ -292,10 +406,7 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  soundFX.playClick();
-                  setIsDark((prev) => !prev);
-                }}
+                onClick={handleToggleTheme}
                 className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-purple-400 dark:hover:border-purple-500/60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 {isDark ? (

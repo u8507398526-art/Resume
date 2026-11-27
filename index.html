@@ -3,6 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      window.addEventListener(
+        'error',
+        function (e) {
+          var fromExt =
+            typeof e.filename === 'string' &&
+            (e.filename.indexOf('chrome-extension://') === 0 ||
+              e.filename.indexOf('moz-extension://') === 0);
+          var isFetchGetterErr =
+            typeof e.message === 'string' &&
+            e.message.indexOf('Cannot set property fetch') !== -1;
+          if (fromExt && isFetchGetterErr) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+    </script>
     <title>Наталія Гуртова — Інтерактивне резюме</title>
     <meta
       name="description"
