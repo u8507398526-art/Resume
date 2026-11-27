@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth dark">
+<!-- ... existing code ... -->
+  <!-- Інтерактивна голова-аватар, що виглядає збоку при відкритті та прокрутці -->
+  <aside id="peeking-avatar-wrap"
+    class="no-print fixed right-0 bottom-5 sm:bottom-8 z-40 flex flex-col items-end pointer-events-none transition-all duration-700 ease-out translate-x-full opacity-0">
+    <!-- Хмаринка-підказка -->
+    <div id="avatar-bubble"
+      class="mr-3 mb-1.5 px-3.5 py-1.5 rounded-2xl rounded-br-sm text-xs font-semibold backdrop-blur-md bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-purple-200 border border-purple-300/60 dark:border-purple-400/40 shadow-lg transition-all duration-300">
+      Привіт! 👋
+    </div>
+
+    <!-- Контейнер самого аватара -->
+    <div class="relative group pointer-events-auto mr-1 sm:mr-3 cursor-pointer" id="avatar-interactive" title="Натисніть або завантажте своє PNG-фото">
+      <!-- Фіолетове неонове сяйво позаду голови -->
+      <div class="absolute inset-2 rounded-full bg-purple-500/30 dark:bg-fuchsia-500/35 blur-2xl group-hover:bg-fuchsia-400/50 transition-all duration-300 -z-10"></div>
+
+      <!-- Ваше зображення (працює автоматично, якщо покласти PNG поруч із index.html) -->
+      <img id="avatar-img"
+        src="photo_2026-08-25_14-50-18-removebg-preview.png"
+        alt="Аватар Наталії Гуртової"
+        onerror="this.classList.add('hidden'); document.getElementById('avatar-svg-fallback')?.classList.remove('hidden');"
+        class="avatar-bobbing w-24 sm:w-32 md:w-36 h-auto object-contain drop-shadow-[0_10px_22px_rgba(168,85,247,0.45)] select-none" />
+<!-- ... existing code ... -->
+    // Ініціалізація додатку (працює надійно в будь-якому браузері та прев'ю)
+    let appInitialized = false;
+    function initApp() {
+      if (appInitialized) return;
+      appInitialized = true;
+
+      try { renderTimeline("all"); } catch (e) {}
+      try { resizeCanvas(); animateSnow(); } catch (e) {}
+      try { resizeFxCanvas(); animateFX(); } catch (e) {}
+      try { initTilt3D(); } catch (e) {}
+      try { initIceScratchCard(); } catch (e) {}
+
+      // Перевірка картинки аватара одразу після старту
+      if (avatarImg && avatarSvgFallback && avatarImg.complete && avatarImg.naturalWidth === 0) {
+        avatarImg.classList.add("hidden");
+        avatarSvgFallback.classList.remove("hidden");
+      }
+
+      // Плавна поява голови-аватара збоку одразу після відкриття сторінки
+      setTimeout(() => {
+        setAvatarVisible(true);
+      }, 350);
+
+      // Через 30 секунд аватар запрошує рекрутера розтопити лід (якщо ще не розтоплено)
+      setTimeout(() => {
+        if (!iceMelted && avatarBubble) {
+          iceInviteActive = true;
+          avatarBubble.textContent = "Ви тут уже 30 сек! Розтопіть лід ❄️👇";
+          setAvatarVisible(true);
+        }
+      }, 30000);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener("load", initApp);
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "Інтерактивне резюме — Наталія Гуртова",
+  "description": "Інтерактивне резюме з анімованим аватаром-привітанням, фільтрованим таймлайном досвіду, 3D-картками та скретч-карткою «Розтопи лід».",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
