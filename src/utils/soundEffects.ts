@@ -279,6 +279,55 @@ class SoundEngine {
     osc.stop(now + 0.2);
   }
 
+  /** Sparkling winter bell cascade for shaking the snow globe */
+  public playSnowGlobeShake() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    // Soft winter wind shimmer
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(ctx);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.frequency.exponentialRampToValueAtTime(4200, now + 0.18);
+    filter.Q.value = 2.0;
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.0001, now);
+    noiseGain.gain.linearRampToValueAtTime(0.018, now + 0.04);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.24);
+
+    // Delicate cascading crystalline chimes
+    const chimes = [1174.66, 1396.91, 1760, 2093, 2349.32, 2637.02];
+    chimes.forEach((freq, idx) => {
+      const start = now + idx * 0.05;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.02, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.36);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(start);
+      osc.stop(start + 0.38);
+    });
+  }
+
   /** Gentle soft muted tone for an incorrect riddle choice */
   public playSoftNudge() {
     const ctx = this.getContext();

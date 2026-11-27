@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   ArrowDownRight,
+  Laugh,
   Mail,
   MessageCircle,
   Moon,
   Send,
   Snowflake,
+  Sparkles,
   Sun,
   Volume2,
   VolumeX,
@@ -20,7 +22,7 @@ import {
   type SectionId,
   type TimelineCategory,
 } from './data/resumeData';
-import { SnowCanvas, triggerFxBurst } from './components/SnowCanvas';
+import { SnowCanvas, triggerFxBurst, triggerSnowGlobeSwirl } from './components/SnowCanvas';
 import { TiltCard } from './components/TiltCard';
 import { TypewriterHeading } from './components/TypewriterHeading';
 import { PortfolioFlipCard } from './components/PortfolioFlipCard';
@@ -31,6 +33,7 @@ import { StarCursor } from './components/StarCursor';
 import { ScrollReveal } from './components/ScrollReveal';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { PageCurlTransition, type PageCurlState } from './components/PageCurlTransition';
+import { HumorPopup } from './components/HumorPopup';
 import { soundFX } from './utils/soundEffects';
 
 const LANG_OPTIONS: { id: Language; label: string }[] = [
@@ -64,6 +67,9 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('top');
   const [iceMelted, setIceMelted] = useState(false);
   const [pageCurl, setPageCurl] = useState<PageCurlState | null>(null);
+  const [humorOpen, setHumorOpen] = useState(false);
+  const [jokeIndex, setJokeIndex] = useState(0);
+  const [snowQuoteIndex, setSnowQuoteIndex] = useState<number | null>(null);
   const [themeWave, setThemeWave] = useState<{
     key: number;
     x: number;
@@ -75,6 +81,8 @@ export default function App() {
   const curlScrollTimerRef = useRef<number | undefined>(undefined);
   const curlClearTimerRef = useRef<number | undefined>(undefined);
   const themeWaveTimerRef = useRef<number | undefined>(undefined);
+  const snowQuoteTimerRef = useRef<number | undefined>(undefined);
+  const humorInteractedRef = useRef(false);
 
   const data = RESUME_BY_LANG[lang];
 
@@ -82,11 +90,21 @@ export default function App() {
     soundFX.setEnabled(soundEnabled);
   }, [soundEnabled]);
 
+  // Gently show the Humor card once after ~22 seconds of reading if not manually opened yet
   useEffect(() => {
+    const humorTimer = window.setTimeout(() => {
+      if (!humorInteractedRef.current) {
+        humorInteractedRef.current = true;
+        setHumorOpen(true);
+      }
+    }, 22000);
+
     return () => {
+      window.clearTimeout(humorTimer);
       window.clearTimeout(curlScrollTimerRef.current);
       window.clearTimeout(curlClearTimerRef.current);
       window.clearTimeout(themeWaveTimerRef.current);
+      window.clearTimeout(snowQuoteTimerRef.current);
     };
   }, []);
 
@@ -269,6 +287,24 @@ export default function App() {
     }
   };
 
+  const handleShakeSnowGlobe = (e: React.MouseEvent<HTMLButtonElement>) => {
+    soundFX.playSnowGlobeShake();
+    triggerSnowGlobeSwirl();
+    triggerFxBurst(e.clientX, e.clientY, 20);
+
+    setSnowQuoteIndex((prev) => (prev === null ? 0 : (prev + 1) % data.snowGlobe.quotes.length));
+    window.clearTimeout(snowQuoteTimerRef.current);
+    snowQuoteTimerRef.current = window.setTimeout(() => {
+      setSnowQuoteIndex(null);
+    }, 4200);
+  };
+
+  const handleToggleHumor = () => {
+    humorInteractedRef.current = true;
+    soundFX.playClick();
+    setHumorOpen((prev) => !prev);
+  };
+
   const navItems: { id: SectionId; label: string }[] = [
     { id: 'skills', label: data.nav.skills },
     { id: 'portfolio', label: data.nav.portfolio },
@@ -307,6 +343,17 @@ export default function App() {
                 : 'radial-gradient(circle, transparent 42%, rgba(192, 132, 252, 0.22) 76%, rgba(248, 250, 252, 0.55) 100%)',
             }}
           />
+        </div>
+      )}
+
+      {/* Floating inspiring winter quote toast from Snow Globe */}
+      {snowQuoteIndex !== null && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print fixed top-20 left-1/2 -translate-x-1/2 z-40 max-w-md w-[calc(100vw-2rem)] px-4 py-3 rounded-2xl border border-purple-300/60 dark:border-purple-400/40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl text-center text-xs sm:text-sm font-medium text-slate-800 dark:text-purple-100 pointer-events-none"
+        >
+          {data.snowGlobe.quotes[snowQuoteIndex % data.snowGlobe.quotes.length]}
         </div>
       )}
 
@@ -455,6 +502,29 @@ export default function App() {
                   <VolumeX className="w-3.5 h-3.5" />
                 )}
                 {soundEnabled ? data.hero.soundOn : data.hero.soundOff}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShakeSnowGlobe}
+                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-purple-400 dark:hover:border-purple-500/60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-purple-500 dark:text-purple-300" />
+                {data.snowGlobe.buttonLabel}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleHumor}
+                aria-expanded={humorOpen}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  humorOpen
+                    ? 'border-purple-400 dark:border-purple-400 bg-purple-50/80 dark:bg-purple-950/50 text-purple-700 dark:text-purple-200'
+                    : 'border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-purple-400 dark:hover:border-purple-500/60'
+                }`}
+              >
+                <Laugh className="w-3.5 h-3.5 text-purple-500 dark:text-purple-300" />
+                {data.humor.buttonLabel}
               </button>
             </div>
           </div>
@@ -750,6 +820,18 @@ export default function App() {
           <p>{data.sections.footerLabel}</p>
         </div>
       </footer>
+
+      {/* Non-intrusive Humor Break Popup Card */}
+      <HumorPopup
+        lang={lang}
+        open={humorOpen}
+        jokeIndex={jokeIndex}
+        onClose={() => {
+          humorInteractedRef.current = true;
+          setHumorOpen(false);
+        }}
+        onNext={() => setJokeIndex((prev) => (prev + 1) % data.humor.jokes.length)}
+      />
 
       {/* Alternating Left / Right Scroll-Aware Peeking Greeting Avatar */}
       <PeekingAvatar

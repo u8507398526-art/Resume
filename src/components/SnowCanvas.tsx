@@ -29,12 +29,31 @@ interface Spark {
   hue: number;
 }
 
+interface SwirlParticle {
+  kind: 'flake' | 'star';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  rotation: number;
+  rotSpeed: number;
+  phase: number;
+  alpha: number;
+  decay: number;
+  color: string;
+}
+
 export function triggerFxBurst(x: number, y: number, count = 18) {
   window.dispatchEvent(
     new CustomEvent('resume-fx-burst', {
       detail: { x, y, count },
     }),
   );
+}
+
+export function triggerSnowGlobeSwirl() {
+  window.dispatchEvent(new CustomEvent('resume-snow-globe'));
 }
 
 function drawSnowflake(
@@ -65,11 +84,9 @@ function drawSnowflake(
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
 
-    // Main crystalline ray
     ctx.moveTo(0, 0);
     ctx.lineTo(cos * size, sin * size);
 
-    // Primary side chevrons
     const bx1 = cos * branchPos1;
     const by1 = sin * branchPos1;
     ctx.moveTo(bx1, by1);
@@ -83,7 +100,6 @@ function drawSnowflake(
       by1 + Math.sin(angle - 0.65) * branchLen1,
     );
 
-    // Secondary tip chevrons on larger snowflakes
     if (detailed) {
       const bx2 = cos * branchPos2;
       const by2 = sin * branchPos2;
@@ -101,13 +117,42 @@ function drawSnowflake(
   }
   ctx.stroke();
 
-  // Tiny center crystal ring on detailed flakes
   if (detailed) {
     ctx.beginPath();
     ctx.arc(0, 0, size * 0.16, 0, Math.PI * 2);
     ctx.stroke();
   }
 
+  ctx.restore();
+}
+
+function drawFourPointStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  outerR: number,
+  rotation: number,
+  color: string,
+  alpha: number,
+) {
+  const innerR = outerR * 0.34;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.globalAlpha = Math.max(0, alpha);
+  ctx.fillStyle = color;
+
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (Math.PI * i) / 4;
+    const px = Math.cos(angle) * r;
+    const py = Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
@@ -133,10 +178,10 @@ export function SnowCanvas({ snowEnabled, isDark }: SnowCanvasProps) {
 
     const flakes: SnowflakeParticle[] = [];
     const sparks: Spark[] = [];
+    const swirlParticles: SwirlParticle[] = [];
 
     const createFlakes = () => {
       flakes.length = 0;
-      // Gentle, sparse snowflake count so text remains crisp and easy to read
       const targetCount = Math.min(20, Math.max(10, Math.floor(width / 78)));
       for (let i = 0; i < targetCount; i++) {
         const size = 4 + Math.random() * 6;
@@ -192,6 +237,37 @@ export function SnowCanvas({ snowEnabled, isDark }: SnowCanvasProps) {
       }
     };
 
+    const spawnSnowGlobeSwirl = () => {
+      if (reducedMotion) return;
+      const starPalette = isDark
+        ? ['#FDE68A', '#D8B4FE', '#BAE6FD', '#F0ABFC']
+        : ['#9333EA', '#D97706', '#2563EB', '#C026D3'];
+
+      const count = Math.min(54, Math.max(34, Math.floor(width / 26)));
+      for (let i = 0; i < count; i++) {
+        const isStar = i % 3 === 0;
+        const fromLeft = Math.random() > 0.5;
+        swirlParticles.push({
+          kind: isStar ? 'star' : 'flake',
+          x: Math.random() * width,
+          y: Math.random() * height * 0.78,
+          vx: (fromLeft ? 1 : -1) * (1.2 + Math.random() * 2.4),
+          vy: -1.6 - Math.random() * 2.2,
+          size: isStar ? 4.5 + Math.random() * 5 : 6 + Math.random() * 7.5,
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.08,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.75 + Math.random() * 0.25,
+          decay: 0.0048 + Math.random() * 0.0038,
+          color: isStar
+            ? starPalette[Math.floor(Math.random() * starPalette.length)]
+            : isDark
+              ? '224, 234, 255'
+              : '126, 34, 206',
+        });
+      }
+    };
+
     const handleBurst = (event: Event) => {
       const custom = event as CustomEvent<{ x: number; y: number; count?: number }>;
       if (custom.detail) {
@@ -200,6 +276,7 @@ export function SnowCanvas({ snowEnabled, isDark }: SnowCanvasProps) {
     };
 
     window.addEventListener('resume-fx-burst', handleBurst);
+    window.addEventListener('resume-snow-globe', spawnSnowGlobeSwirl);
 
     const animateSnow = () => {
       snowCtx.clearRect(0, 0, width, height);
@@ -235,6 +312,7 @@ export function SnowCanvas({ snowEnabled, isDark }: SnowCanvasProps) {
 
     const animateFx = () => {
       fxCtx.clearRect(0, 0, width, height);
+
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.x += s.vx;
@@ -253,6 +331,38 @@ export function SnowCanvas({ snowEnabled, isDark }: SnowCanvasProps) {
         fxCtx.fillStyle = `hsla(${s.hue}, 92%, ${isDark ? 72 : 52}%, ${s.alpha})`;
         fxCtx.fill();
       }
+
+      // Snow globe celebratory vortex particles
+      for (let i = swirlParticles.length - 1; i >= 0; i--) {
+        const p = swirlParticles[i];
+        p.phase += 0.06;
+        p.vx *= 0.99;
+        p.vy = Math.min(2.1, p.vy + 0.055);
+        p.x += p.vx + Math.sin(p.phase) * 1.45;
+        p.y += p.vy;
+        p.rotation += p.rotSpeed;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0.02 || p.y > height + 24) {
+          swirlParticles.splice(i, 1);
+          continue;
+        }
+
+        if (p.kind === 'star') {
+          drawFourPointStar(fxCtx, p.x, p.y, p.size, p.rotation, p.color, p.alpha);
+        } else {
+          drawSnowflake(
+            fxCtx,
+            p.x,
+            p.y,
+            p.size,
+            p.rotation,
+            `rgba(${p.color}, ${(p.alpha * (isDark ? 0.85 : 0.65)).toFixed(3)})`,
+            true,
+          );
+        }
+      }
+
       rafFx = window.requestAnimationFrame(animateFx);
     };
 
@@ -264,6 +374,7 @@ export function SnowCanvas({ snowEnabled, isDark }: SnowCanvasProps) {
       window.cancelAnimationFrame(rafFx);
       window.removeEventListener('resize', resizeCanvases);
       window.removeEventListener('resume-fx-burst', handleBurst);
+      window.removeEventListener('resume-snow-globe', spawnSnowGlobeSwirl);
     };
   }, [snowEnabled, isDark]);
 

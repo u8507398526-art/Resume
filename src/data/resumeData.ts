@@ -133,6 +133,21 @@ export interface LocalizedResume {
     tooltip: string;
     ariaLabel: string;
   };
+  humor: {
+    buttonLabel: string;
+    cardKicker: string;
+    nextButton: string;
+    closeAria: string;
+    jokes: {
+      id: string;
+      title: string;
+      lines: string[];
+    }[];
+  };
+  snowGlobe: {
+    buttonLabel: string;
+    quotes: string[];
+  };
 }
 
 // Exactly 3 direct contact channels for quick buttons and the Ice Scratch Card
@@ -515,6 +530,53 @@ export const RESUME_BY_LANG: Record<Language, LocalizedResume> = {
       tooltip: 'Натисніть для привітання',
       ariaLabel: 'Інтерактивний аватар Наталії Гуртової',
     },
+    humor: {
+      buttonLabel: 'Хвилинка гумору',
+      cardKicker: 'Хвилинка гумору',
+      nextButton: 'Наступний анекдот',
+      closeAria: 'Закрити анекдот',
+      jokes: [
+        {
+          id: 'joke-1',
+          title: 'Анекдот про ялинку та подарунки',
+          lines: [
+            'Маленький Абрамчик запитує маму:',
+            '– Мам? А Дід Мороз під кожну ялинку ставить подарунки?',
+            '– Звичайно, під кожну...',
+            '– То чого ми тільки 1 ялинку поставили?...',
+          ],
+        },
+        {
+          id: 'joke-2',
+          title: 'Анекдот про смерть з плоскогубцями',
+          lines: [
+            'Сидить програміст за комп’ютером. Раптом стукіт у двері. Відкриває, а там стоїть стара, вся в чорному і з плоскогубцями.',
+            '– Ти хто?',
+            '– Я смерть!',
+            '– А чому ти без коси, а з плоскогубцями?',
+            '– А я за компом!',
+          ],
+        },
+        {
+          id: 'joke-3',
+          title: 'Про світло',
+          lines: [
+            'Що роблять наші люди, коли їм вимикають світло?',
+            'Праааавильно!',
+            'Біжать подивитися, кому ще вимкнули…',
+          ],
+        },
+      ],
+    },
+    snowGlobe: {
+      buttonLabel: 'Потрясти снігову кулю',
+      quotes: [
+        'Нехай кожен новий проєкт приносить ясність у цифрах і натхнення у справах ✨',
+        'Порядок у фінансах і сміливі ідеї — найкраща формула успішного року ❄️',
+        'Нехай поруч завжди будуть надійні люди, сильні рішення та теплі перемоги 💜',
+        'Коли досвід зустрічається з сучасними технологіями — народжується результат ✨',
+      ],
+    },
   },
 
   pl: {
@@ -873,6 +935,53 @@ export const RESUME_BY_LANG: Record<Language, LocalizedResume> = {
       tooltip: 'Kliknij po powitanie',
       ariaLabel: 'Interaktywny awatar Natalii Hurtovej',
     },
+    humor: {
+      buttonLabel: 'Chwila humoru',
+      cardKicker: 'Chwila humoru',
+      nextButton: 'Następny żart',
+      closeAria: 'Zamknij żart',
+      jokes: [
+        {
+          id: 'joke-1',
+          title: 'Żart o choince i prezentach',
+          lines: [
+            'Mały Abramczyk pyta mamę:',
+            '– Mamo? Czy Święty Mikołaj kładzie prezenty pod każdą choinką?',
+            '– Oczywiście, pod każdą...',
+            '– To dlaczego postawiliśmy tylko 1 choinkę?...',
+          ],
+        },
+        {
+          id: 'joke-2',
+          title: 'Żart o śmierci z kombinerkami',
+          lines: [
+            'Siedzi programista przy komputerze. Nagle pukanie do drzwi. Otwiera, a tam stoi staruszka cała na czarno i z kombinerkami.',
+            '– Kim jesteś?',
+            '– Jestem śmiercią!',
+            '– A dlaczego bez kosy, tylko z kombinerkami?',
+            '– Bo przyszłam po komputer!',
+          ],
+        },
+        {
+          id: 'joke-3',
+          title: 'O braku prądu',
+          lines: [
+            'Co robią nasi ludzie, kiedy wyłączą im światło?',
+            'Doooookładnie!',
+            'Biegną sprawdzić, komu jeszcze wyłączyli…',
+          ],
+        },
+      ],
+    },
+    snowGlobe: {
+      buttonLabel: 'Potrząśnij kulą śnieżną',
+      quotes: [
+        'Niech każdy nowy projekt przynosi przejrzystość w liczbach i inspirację w działaniu ✨',
+        'Porządek w finansach i odważne pomysły to najlepsza recepta na udany rok ❄️',
+        'Niech wokół zawsze będą zaufani ludzie, mądre decyzje i piękne sukcesy 💜',
+        'Gdy doświadczenie spotyka nowoczesne technologie — powstają świetne wyniki ✨',
+      ],
+    },
   },
 
   en: {
@@ -1230,6 +1339,53 @@ export const RESUME_BY_LANG: Record<Language, LocalizedResume> = {
       meltedCelebrate: 'Awesome! Ice melted ✨ Thank you!',
       tooltip: 'Click for a greeting',
       ariaLabel: 'Interactive avatar of Nataliia Hurtova',
+    },
+    humor: {
+      buttonLabel: 'Humor break',
+      cardKicker: 'Humor break',
+      nextButton: 'Next joke',
+      closeAria: 'Close joke',
+      jokes: [
+        {
+          id: 'joke-1',
+          title: 'The Christmas Tree & Gifts',
+          lines: [
+            'Little Abramchyk asks his mom:',
+            '– Mom? Does Santa leave gifts under every Christmas tree?',
+            '– Of course, under every single one...',
+            '– Then why did we only put up 1 tree?...',
+          ],
+        },
+        {
+          id: 'joke-2',
+          title: 'The Grim Reaper with Pliers',
+          lines: [
+            'A programmer is sitting at his computer. Suddenly, a knock at the door. He opens it and sees an old figure dressed all in black holding a pair of pliers.',
+            '– Who are you?',
+            '– I am Death!',
+            '– Wait, why do you have pliers instead of a scythe?',
+            '– I came for your PC!',
+          ],
+        },
+        {
+          id: 'joke-3',
+          title: 'When the Power Goes Out',
+          lines: [
+            'What do our people do the second the lights go out?',
+            'Riiiight!',
+            'Run to check whose lights went out too…',
+          ],
+        },
+      ],
+    },
+    snowGlobe: {
+      buttonLabel: 'Shake the snow globe',
+      quotes: [
+        'May every new project bring crystal clarity in the numbers and joy in the work ✨',
+        'Order in finances and bold ideas are the best formula for a great year ❄️',
+        'Wishing you reliable teammates, smart decisions, and warm victories ahead 💜',
+        'When experience meets modern technology, remarkable results follow ✨',
+      ],
     },
   },
 };
